@@ -213,6 +213,9 @@ interface PressState {
   samples: Array<{ time: number; angle: number }>;
 }
 
+const getCardKey = (item: CircularCarouselItem | undefined, index: number): string =>
+  item?.id ?? `card-${index}`;
+
 interface EngineState {
   angle: number;
   velocity: number;
@@ -235,7 +238,9 @@ interface EngineState {
   drop: number;
   last: number;
   hoveredIndex: number | null;
+  focusedCardId: string | null;
   hoverLockPos: { x: number; y: number } | null;
+  repositioningUntil: number;
   selectedIndex: number | undefined;
   cardScales: number[];
 }
@@ -329,6 +334,7 @@ export function CircularCarousel<T extends CircularCarouselItem>({
   const [ready, setReady] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [focusedCardId, setFocusedCardId] = useState<string | null>(null);
   const [clickedIndex, setClickedIndex] = useState<number | undefined>(selectedIndex);
   const readyRef = useRef(false);
   readyRef.current = ready;
@@ -338,7 +344,9 @@ export function CircularCarousel<T extends CircularCarouselItem>({
   const activeFrontIndex = active;
 
   const isFrontHovered = (index: number) =>
-    hoveredIndex === index && (hoverToCenter || index === activeFrontIndex);
+    hoverToCenter
+      ? focusedCardId !== null && getCardKey(items[index], index) === focusedCardId
+      : hoveredIndex === index && index === activeFrontIndex;
 
   const stateRef = useRef<EngineState>({
     angle: 0,
@@ -362,7 +370,9 @@ export function CircularCarousel<T extends CircularCarouselItem>({
     drop: 0,
     last: 0,
     hoveredIndex: null,
+    focusedCardId: null,
     hoverLockPos: null,
+    repositioningUntil: 0,
     selectedIndex: effectiveSelectedIndex,
     cardScales: [],
   });
@@ -381,6 +391,7 @@ export function CircularCarousel<T extends CircularCarouselItem>({
     : perspective ?? layout.perspective;
 
   const settings = {
+    items,
     count,
     step,
     radius,
@@ -645,14 +656,22 @@ export function CircularCarousel<T extends CircularCarouselItem>({
         s.count > 0
           ? ((Math.round(-state.angle / s.step) % s.count) + s.count) % s.count || 0
           : -1;
+      const focusedIndex =
+        s.hoverToCenter && state.focusedCardId !== null
+          ? s.items.findIndex((item, idx) => getCardKey(item, idx) === state.focusedCardId)
+          : -1;
       for (let i = 0; i < s.count; i++) {
         const currentScale = state.cardScales[i] ?? 1;
-        const targetScale =
-          !state.drag && state.hoveredIndex === i && (i === frontIndex || s.hoverToCenter)
-            ? 1.665
-            : state.selectedIndex === i
-              ? 1.04
-              : 1;
+        const isZoomed =
+          !state.drag &&
+          (s.hoverToCenter
+            ? i === focusedIndex
+            : state.hoveredIndex === i && i === frontIndex);
+        const targetScale = isZoomed
+          ? 1.665
+          : state.selectedIndex === i
+            ? 1.04
+            : 1;
         const nextScale = currentScale + (targetScale - currentScale) * scaleEase;
         state.cardScales[i] = nextScale;
         if (Math.abs(targetScale - nextScale) > 0.001) {
@@ -697,6 +716,10 @@ export function CircularCarousel<T extends CircularCarouselItem>({
         s.count > 0
           ? ((Math.round(-angle / s.step) % s.count) + s.count) % s.count || 0
           : -1;
+      const focusedIndex =
+        s.hoverToCenter && state.focusedCardId !== null
+          ? s.items.findIndex((item, idx) => getCardKey(item, idx) === state.focusedCardId)
+          : -1;
 
       if (!s.hoverToCenter && state.hoveredIndex !== null && state.hoveredIndex !== frontIndex) {
         state.hoveredIndex = null;
@@ -711,7 +734,9 @@ export function CircularCarousel<T extends CircularCarouselItem>({
         const world = wrapDeg(base + angle);
         const facing = Math.cos(world * DEG_TO_RAD);
         const isFront = index === frontIndex;
-        const isHoveredFront = (isFront || s.hoverToCenter) && state.hoveredIndex === index;
+        const isHoveredFront = s.hoverToCenter
+          ? index === focusedIndex
+          : isFront && state.hoveredIndex === index;
         const mod = introCard(elapsed, base);
         const interactiveScale = state.cardScales[index] ?? 1;
         const zoomBoost = clamp((interactiveScale - 1) / 0.665, 0, 1);
@@ -744,7 +769,12 @@ export function CircularCarousel<T extends CircularCarouselItem>({
           : isFront
             ? '100'
             : String(Math.max(1, Math.round((facing + 1) * 40)));
-        if (facing <= 0.15 && !isFront) {
+        const isInteractable =
+          facing > 0.15 ||
+          isFront ||
+          isHoveredFront ||
+          (s.hoverToCenter && s.count <= 5);
+        if (!isInteractable) {
           card.style.pointerEvents = 'none';
           card.setAttribute('data-rear', 'true');
         } else {
@@ -936,8 +966,11 @@ export function CircularCarousel<T extends CircularCarouselItem>({
       state.target = null;
       state.velocity = 0;
       state.hoveredIndex = null;
+      state.focusedCardId = null;
       state.hoverLockPos = null;
+      state.repositioningUntil = 0;
       setHoveredIndex(null);
+      setFocusedCardId(null);
       setDragging(true);
       try {
         rootRef.current?.setPointerCapture(event.pointerId);
@@ -1000,8 +1033,11 @@ export function CircularCarousel<T extends CircularCarouselItem>({
       state.hover = false;
       state.pointer.inside = false;
       state.hoveredIndex = null;
+      state.focusedCardId = null;
       state.hoverLockPos = null;
+      state.repositioningUntil = 0;
       setHoveredIndex(null);
+      setFocusedCardId(null);
     }
     wakeRef.current();
   };
@@ -1024,27 +1060,39 @@ export function CircularCarousel<T extends CircularCarouselItem>({
       return;
     }
 
+    const cardKey = getCardKey(s.items[index], index);
     const world = wrapDeg(index * s.step + state.angle);
     const isVisibleFront =
-      Math.abs(world) <= s.step * 2.5 && Math.cos(world * DEG_TO_RAD) > 0.15;
+      s.count <= 5 ||
+      (Math.abs(world) <= s.step * 2.5 && Math.cos(world * DEG_TO_RAD) > 0.15);
     if (!isVisibleFront) return;
 
-    if (
-      state.hoveredIndex !== null &&
-      state.hoveredIndex !== index &&
-      state.target !== null &&
-      state.hoverLockPos
-    ) {
+    state.hoveredIndex = index;
+    const now = performance.now();
+
+    // If a different card is already locked to center, ignore accidental pointerenter
+    // events fired while cards reposition under a stationary or barely-moved cursor.
+    if (state.focusedCardId !== null && state.focusedCardId !== cardKey && state.hoverLockPos) {
       const moved = Math.hypot(
         event.clientX - state.hoverLockPos.x,
         event.clientY - state.hoverLockPos.y
       );
-      if (moved < 12) return;
+      const isRepositioning = state.target !== null || now < state.repositioningUntil;
+      if (moved < 18 || (isRepositioning && moved < 48)) {
+        return;
+      }
     }
 
-    state.hoveredIndex = index;
+    // Re-entering the already focused card should never reset its lock or trigger motion.
+    if (state.focusedCardId === cardKey) {
+      wakeRef.current();
+      return;
+    }
+
+    state.focusedCardId = cardKey;
     state.hoverLockPos = { x: event.clientX, y: event.clientY };
-    setHoveredIndex(index);
+    state.repositioningUntil = now + 550;
+    setFocusedCardId(cardKey);
 
     if (index !== frontIndex || Math.abs(world) > 0.5) {
       let target = -index * s.step;
@@ -1055,23 +1103,24 @@ export function CircularCarousel<T extends CircularCarouselItem>({
     wakeRef.current();
   };
 
-  const handleCardLeave = (index: number, event: PointerEvent<HTMLDivElement>) => {
+  const handleCardLeave = (index: number) => {
     const state = stateRef.current;
     const s = settingsRef.current;
-    if (state.hoveredIndex !== index) return;
 
-    if (s.hoverToCenter && state.target !== null && state.hoverLockPos) {
-      const moved = Math.hypot(
-        event.clientX - state.hoverLockPos.x,
-        event.clientY - state.hoverLockPos.y
-      );
-      if (moved < 12) return;
+    if (s.hoverToCenter) {
+      // Only update transient hover state; never clear the locked center card on card leave.
+      // Leaving the carousel root clears focusedCardId and restores default behavior.
+      if (state.hoveredIndex === index) {
+        state.hoveredIndex = null;
+      }
+      return;
     }
 
-    state.hoveredIndex = null;
-    state.hoverLockPos = null;
-    setHoveredIndex(null);
-    wakeRef.current();
+    if (state.hoveredIndex === index) {
+      state.hoveredIndex = null;
+      setHoveredIndex(null);
+      wakeRef.current();
+    }
   };
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -1087,6 +1136,12 @@ export function CircularCarousel<T extends CircularCarouselItem>({
     if (Number.isNaN(index) || !items[index]) return;
     setClickedIndex(index);
     state.selectedIndex = index;
+    if (settingsRef.current.hoverToCenter) {
+      const cardKey = getCardKey(items[index], index);
+      state.focusedCardId = cardKey;
+      state.repositioningUntil = performance.now() + 550;
+      setFocusedCardId(cardKey);
+    }
     if (focusOnClick) focusIndex(index);
     onItemClick?.(items[index], index, card);
   };
@@ -1206,7 +1261,7 @@ export function CircularCarousel<T extends CircularCarouselItem>({
                     aria-roledescription="slide"
                     aria-label={`${item.title || item.alt || `Bank ${index + 1}`}, ${index + 1} of ${count}`}
                     onPointerEnter={(event) => handleCardEnter(index, event)}
-                    onPointerLeave={(event) => handleCardLeave(index, event)}
+                    onPointerLeave={() => handleCardLeave(index)}
                   >
                     {tiles.map((tile) => renderTile(item, tile, false))}
                     <span

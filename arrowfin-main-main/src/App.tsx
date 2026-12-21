@@ -433,6 +433,7 @@ function App() {
                             snap
                             pauseOnHover
                             focusOnClick
+                            hoverToCenter
                             draggable
                             parallax={0.3}
                             stretch={0.5}
