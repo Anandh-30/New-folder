@@ -38,11 +38,15 @@ html {
   scroll-behavior: smooth;
   background: var(--bg-main);
   color: var(--text-primary);
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
   margin: 0;
   min-width: 320px;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg-main);
   color: var(--text-primary);
 }
@@ -124,8 +128,9 @@ button:focus-visible {
 
 .nav-links {
   display: flex;
-  gap: 32px;
-  margin-left: 54px;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 32px);
+  margin-left: clamp(16px, 3vw, 54px);
 }
 
 .nav-links button,
@@ -137,6 +142,7 @@ button:focus-visible {
   color: var(--text-primary);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
   transition: color 0.2s ease, transform 0.2s ease;
 }
 
@@ -194,8 +200,10 @@ button:focus-visible {
 .primary-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   min-height: 44px;
+  max-width: 100%;
   padding: 0 22px;
   border: 1px solid rgba(8, 38, 92, 0.2);
   border-radius: 40px;
@@ -203,6 +211,7 @@ button:focus-visible {
   background: linear-gradient(135deg, var(--deep-navy), var(--secondary));
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
   box-shadow: 0 10px 26px rgba(8, 38, 92, 0.22);
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
@@ -1117,11 +1126,11 @@ h2 em {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 440px;
-  background: radial-gradient(ellipse 420px 280px at center,
-      rgba(234, 243, 255, 0.18) 0%,
-      rgba(234, 243, 255, 0.06) 44%,
-      transparent 74%);
+  min-height: clamp(240px, 50vw, 440px);
+  background: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 
 .af-intro-canvas {
@@ -1129,8 +1138,12 @@ h2 em {
   width: min(520px, 88vw);
   aspect-ratio: 1536 / 1024;
   margin-inline: auto;
+  padding: 0;
   background: transparent;
-  filter: drop-shadow(0 0 22px rgba(234, 243, 255, 0.26)) drop-shadow(0 12px 28px rgba(4, 15, 40, 0.45));
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  filter: none;
 }
 
 .af-intro-layer {
@@ -1141,6 +1154,9 @@ h2 em {
   object-fit: contain;
   display: block;
   background: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none;
   pointer-events: none;
   user-select: none;
 }
@@ -1157,6 +1173,7 @@ h2 em {
   display: flex;
   align-items: flex-start;
   justify-content: center;
+  overflow-x: clip;
   padding: 96px 40px 44px;
   background: linear-gradient(135deg, #08265C 0%, #103B82 54%, #1769D2 100%);
   color: #FFFFFF;
@@ -1173,9 +1190,10 @@ h2 em {
 
 .fs-carousel-topbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
 }
 
 .fs-carousel-nav-group {
@@ -1233,8 +1251,10 @@ h2 em {
 
 .fs-carousel-status {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 14px;
+  gap: 6px 14px;
   font-family: 'DM Mono', monospace;
   font-size: 11px;
   text-transform: uppercase;
@@ -1271,7 +1291,7 @@ h2 em {
   left: 50%;
   bottom: 12px;
   transform: translateX(-50%);
-  width: 260px;
+  width: min(260px, 75%);
   height: 26px;
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(255, 210, 102, 0.38) 0%, rgba(255, 255, 255, 0.16) 45%, transparent 75%);
@@ -1315,7 +1335,7 @@ h2 em {
 /* Align Credit Card Carousel vertically to match the Bank Carousel exactly */
 .fs-carousel-container--cards .fs-carousel-topbar {
   position: relative;
-  height: 16px;
+  min-height: 20px;
   overflow: visible;
 }
 
@@ -2287,7 +2307,7 @@ h2 em {
   }
 
   .section-pad {
-    padding-inline: 32px;
+    padding: 84px 32px;
   }
 
   .features-grid {
@@ -2308,8 +2328,29 @@ h2 em {
     grid-column: auto;
   }
 
+  .faq-section {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .faq-intro {
+    position: static;
+  }
+
+  .contact-section {
+    flex-wrap: wrap;
+    gap: 32px;
+  }
+
   .signal-strip {
-    padding-inline: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+    padding: 18px 24px;
+  }
+
+  .signal-message {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 
   .footer-links {
@@ -2317,20 +2358,31 @@ h2 em {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .site-nav {
-    height: 72px;
-    padding: 0 18px;
+    height: 76px;
+    padding: 0 20px;
+  }
+
+  .brand-logo-img {
+    height: 58px;
+  }
+
+  .brand-lockup--compact .brand-logo-img {
+    height: 54px;
   }
 
   .nav-links {
     position: absolute;
-    top: 72px;
+    top: 76px;
     left: 16px;
     right: 16px;
     display: none;
     flex-direction: column;
+    align-items: stretch;
     gap: 0;
+    max-height: calc(100dvh - 92px);
+    overflow-y: auto;
     margin: 0;
     padding: 12px;
     border: 1px solid var(--border-glass);
@@ -2344,8 +2396,15 @@ h2 em {
   }
 
   .nav-links button {
-    padding: 14px 10px;
+    padding: 14px 12px;
     text-align: left;
+  }
+
+  .nav-active-indicator {
+    left: 12px;
+    right: auto;
+    width: 28px;
+    bottom: 6px;
   }
 
   .mobile-menu-button {
@@ -2355,6 +2414,26 @@ h2 em {
   .nav-search,
   .nav-cta {
     display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .site-nav {
+    height: 72px;
+    padding: 0 18px;
+  }
+
+  .brand-logo-img {
+    height: 52px;
+  }
+
+  .brand-lockup--compact .brand-logo-img {
+    height: 48px;
+  }
+
+  .nav-links {
+    top: 72px;
+    max-height: calc(100dvh - 88px);
   }
 
   .hero-section {
@@ -2418,12 +2497,25 @@ h2 em {
 
   .discovery-stage-section {
     min-height: auto;
-    padding: 96px 14px 36px;
+    padding: 88px 14px 32px;
     align-items: flex-start;
   }
 
+  .fs-carousel-caption {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    margin-top: 8px;
+    padding-inline: 8px;
+  }
+
+  .fs-carousel-container--cards .fs-carousel-topbar {
+    min-height: 24px;
+  }
+
   .cc-orbit-stage {
-    width: 280px;
+    width: min(280px, 90vw);
     height: 240px;
   }
 
@@ -2540,5 +2632,102 @@ h2 em {
 
   .contact-right {
     margin-top: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-nav {
+    height: 64px;
+    padding: 0 14px;
+  }
+
+  .brand-logo-img {
+    height: 46px;
+  }
+
+  .brand-lockup--compact .brand-logo-img {
+    height: 42px;
+  }
+
+  .nav-links {
+    top: 64px;
+    left: 10px;
+    right: 10px;
+    max-height: calc(100dvh - 78px);
+  }
+
+  .discovery-stage-section {
+    padding: 78px 10px 26px;
+  }
+
+  .fs-carousel-status {
+    font-size: 10px;
+    gap: 4px 10px;
+  }
+
+  .fs-counter {
+    font-size: 12px;
+  }
+
+  .signal-strip {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 16px 14px;
+  }
+
+  .section-pad {
+    padding: 52px 14px;
+  }
+
+  .features-section,
+  .why-section {
+    padding-inline: 14px;
+  }
+
+  .feature-card,
+  .why-card {
+    padding: 22px 18px;
+  }
+
+  .center-heading {
+    margin-bottom: 36px;
+  }
+
+  .faq-support-card {
+    padding: 18px 16px;
+  }
+
+  .faq-item > button {
+    padding: 14px 16px;
+    font-size: 13.5px;
+    gap: 12px;
+  }
+
+  .faq-answer p {
+    margin: 0 16px 14px;
+    font-size: 12.5px;
+  }
+
+  .primary-button,
+  .teal-button {
+    width: 100%;
+    justify-content: center;
+    padding: 0 18px;
+  }
+
+  .faq-wa-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .discovery-stage-section {
+    min-height: auto;
+    padding: 76px 24px 24px;
+  }
+
+  .af-intro-stage {
+    min-height: 220px;
   }
 }

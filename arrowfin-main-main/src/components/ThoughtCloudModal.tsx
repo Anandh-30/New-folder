@@ -165,8 +165,9 @@ export function ThoughtCloudModal({
     const vh = window.innerHeight;
     const margin = 12;
     const cloudWidth = vw < 640 ? Math.min(370, vw - margin * 2) : Math.min(600, vw - margin * 2);
-    const measuredH = cloudRef.current?.offsetHeight || (vw < 640 ? 370 : 320);
-    const gap = 52;
+    const rawH = cloudRef.current?.offsetHeight || (vw < 640 ? 370 : 320);
+    const measuredH = Math.min(rawH, Math.max(120, vh - margin * 2));
+    const gap = vh < 520 ? 24 : 52;
 
     if (!anchorEl || !document.contains(anchorEl)) {
       const left = (vw - cloudWidth) / 2;

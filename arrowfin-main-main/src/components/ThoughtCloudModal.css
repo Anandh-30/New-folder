@@ -26,6 +26,8 @@
 .tc-cloud-wrapper {
   position: fixed;
   z-index: 62;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
   will-change: transform, opacity;
 }
 
@@ -43,6 +45,8 @@
 .tc-cloud-content {
   position: relative;
   z-index: 2;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   padding: 50px 72px 48px;
   color: #101B3D;
 }
@@ -231,5 +235,32 @@
 
   .tc-benefits-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .tc-cloud-content {
+    padding: 28px 26px 26px;
+  }
+
+  .tc-close-btn {
+    top: 18px;
+    right: 20px;
+    width: 26px;
+    height: 26px;
+  }
+
+  .tc-header-row {
+    gap: 10px;
+    padding-right: 28px;
+  }
+
+  .tc-mini-chip-card {
+    width: 52px;
+    height: 36px;
+  }
+
+  .tc-header-copy h2 {
+    font-size: 15px;
   }
 }

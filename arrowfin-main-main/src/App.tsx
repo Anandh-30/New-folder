@@ -1,6 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ClipboardList, Compass, CreditCard, FileText, HeartHandshake, LayoutGrid, Menu, MessageCircle, Minus, MousePointerClick, Plus, Receipt, Search, ShieldCheck, Smile, Sparkles, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowFinIntroLogo } from '@/components/ArrowFinIntroLogo';
 import { ArrowFinLogo } from '@/components/ArrowFinLogo';
 import CircularCarousel, { type CircularCarouselItem } from '@/components/CircularCarousel';
@@ -62,6 +62,7 @@ function App() {
     return 'home';
   });
   const [preselectedService, setPreselectedService] = useState('');
+  const pendingSectionRef = useRef<string | null>(null);
   const [introStage, setIntroStage] = useState<'intro' | 'logo' | 'fadeOut' | 'bankCarousel'>(() =>
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -74,12 +75,12 @@ function App() {
     if (activePage !== 'home' || introStage === 'bankCarousel') return;
 
     if (introStage === 'intro') {
-      const timer = window.setTimeout(() => setIntroStage('logo'), 2080);
+      const timer = window.setTimeout(() => setIntroStage('logo'), 2800);
       return () => window.clearTimeout(timer);
     }
 
     if (introStage === 'logo') {
-      const timer = window.setTimeout(() => setIntroStage('fadeOut'), 2020);
+      const timer = window.setTimeout(() => setIntroStage('fadeOut'), 2800);
       return () => window.clearTimeout(timer);
     }
 
@@ -88,36 +89,79 @@ function App() {
   }, [activePage, introStage]);
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      const previous = window.history.scrollRestoration;
+      window.history.scrollRestoration = 'manual';
+      return () => {
+        window.history.scrollRestoration = previous;
+      };
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    if (!pendingSectionRef.current) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [activePage]);
+
+  const handlePageExitComplete = () => {
+    const targetSection = pendingSectionRef.current;
+    pendingSectionRef.current = null;
+    if (targetSection && targetSection !== 'top') {
+      requestAnimationFrame(() => {
+        document.getElementById(targetSection)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+
+  useEffect(() => {
     const syncRouteFromLocation = () => {
       const hash = window.location.hash;
       if (
         hash === '#grievance-redressal' ||
         window.location.pathname === '/grievance-redressal'
       ) {
+        pendingSectionRef.current = null;
         setActivePage('grievance-redressal');
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       } else if (
         hash === '#refund-and-cancellation' ||
         window.location.pathname === '/refund-and-cancellation'
       ) {
+        pendingSectionRef.current = null;
         setActivePage('refund-and-cancellation');
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       } else if (
         hash === '#terms-and-conditions' ||
         window.location.pathname === '/terms-and-conditions'
       ) {
+        pendingSectionRef.current = null;
         setActivePage('terms-and-conditions');
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       } else if (hash === '#privacy-policy' || window.location.pathname === '/privacy-policy') {
+        pendingSectionRef.current = null;
         setActivePage('privacy-policy');
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       } else if (hash === '#contact-us' || window.location.pathname === '/contact') {
+        pendingSectionRef.current = null;
         setActivePage('contact');
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       } else {
         setActivePage('home');
         const targetId = hash.replace(/^#/, '');
         if (targetId && targetId !== 'top' && targetId !== 'credit-card-discovery') {
+          pendingSectionRef.current = targetId;
           requestAnimationFrame(() => {
             setTimeout(() => {
               document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 60);
           });
+        } else {
+          pendingSectionRef.current = null;
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         }
       }
     };
@@ -136,7 +180,9 @@ function App() {
     if (service !== undefined) {
       setPreselectedService(service);
     }
-    setActivePage(page);
+
+    const isPageChange = page !== activePage;
+    const hasSectionTarget = Boolean(sectionId && sectionId !== 'top');
 
     if (page === 'grievance-redressal') {
       if (window.location.hash !== '#grievance-redressal') {
@@ -165,15 +211,22 @@ function App() {
       }
     }
 
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        if (sectionId) {
-          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-      }, 40);
-    });
+    if (isPageChange) {
+      pendingSectionRef.current = hasSectionTarget ? sectionId ?? null : null;
+      setActivePage(page);
+      if (!hasSectionTarget) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
+      return;
+    }
+
+    if (hasSectionTarget && sectionId) {
+      requestAnimationFrame(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    } else {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
   };
 
   const carouselBanks = useMemo<CircularCarouselItem[]>(
@@ -244,7 +297,7 @@ function App() {
         <div className="nav-actions"><button className="nav-search" onClick={() => navigateTo('home', 'top')} aria-label="Search cards"><Search size={18} /></button><button className="nav-cta" onClick={() => navigateTo('home', 'top')}>Start exploring <ArrowRight size={15} className="nav-cta-arrow" /></button><button className="mobile-menu-button" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Toggle menu">{mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}</button></div>
       </header>
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" onExitComplete={handlePageExitComplete}>
       {activePage === 'grievance-redressal' ? (
         <motion.main
           id="top"

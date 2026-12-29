@@ -546,6 +546,8 @@
 }
 
 .cp-phone-input input {
+  flex: 1 1 auto;
+  min-width: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -743,7 +745,7 @@
 
 .cp-map-frame-wrap {
   width: 100%;
-  height: 360px;
+  height: clamp(220px, 42vw, 360px);
   background: var(--ice-blue);
 }
 
@@ -801,6 +803,11 @@
     padding: 112px 24px 52px;
   }
 
+  .cp-hero-inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
   .cp-info-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -835,7 +842,7 @@
   }
 
   .cp-glass-panel {
-    width: 248px;
+    width: min(248px, 84vw);
   }
 
   .cp-info-grid {
@@ -848,11 +855,64 @@
     padding: 24px 18px;
   }
 
-  .cp-map-frame-wrap {
-    height: 280px;
+  .cp-map-footer {
+    padding: 16px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cp-container {
+    padding: 0 14px;
+  }
+
+  .cp-hero {
+    padding: 82px 14px 36px;
+  }
+
+  .cp-hero-copy h1 {
+    font-size: clamp(28px, 8.5vw, 38px);
+  }
+
+  .cp-hero-lead {
+    font-size: 14px;
+  }
+
+  .cp-support-stage {
+    max-width: 100%;
+    height: 240px;
+  }
+
+  .cp-support-ring {
+    width: 210px;
+    height: 210px;
+  }
+
+  .cp-orbit-track {
+    width: 210px;
+    height: 210px;
+  }
+
+  .cp-glass-panel {
+    width: min(236px, 82vw);
+    padding: 13px 14px;
+  }
+
+  .cp-form-card,
+  .cp-branch-card,
+  .cp-areas-card {
+    padding: 20px 14px;
+    border-radius: 18px;
+  }
+
+  .cp-submit-btn,
+  .cp-directions-btn {
+    width: 100%;
+    justify-content: center;
   }
 
   .cp-map-footer {
-    padding: 16px 18px;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px;
   }
 }

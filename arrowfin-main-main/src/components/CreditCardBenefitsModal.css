@@ -353,7 +353,7 @@
 
   .cc-modal {
     grid-template-columns: 1fr;
-    max-height: 86vh;
+    max-height: 88dvh;
     border-radius: 18px;
   }
 
@@ -385,5 +385,9 @@
 @media (max-width: 520px) {
   .cc-modal-grid {
     grid-template-columns: 1fr;
+  }
+
+  .cc-modal-left-actions {
+    flex-wrap: wrap;
   }
 }

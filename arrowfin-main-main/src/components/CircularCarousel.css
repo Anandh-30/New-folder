@@ -334,6 +334,24 @@
   }
 }
 
+@media (max-width: 480px) {
+  .circular-carousel {
+    height: 240px;
+  }
+}
+
+@media (max-width: 380px) {
+  .circular-carousel {
+    height: 220px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .circular-carousel {
+    height: 230px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .circular-carousel__stage,

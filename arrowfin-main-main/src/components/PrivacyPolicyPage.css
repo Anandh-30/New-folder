@@ -115,6 +115,8 @@
 
 .pp-content {
   min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .pp-updated {
@@ -319,5 +321,27 @@
   .pp-section p,
   .pp-list li {
     font-size: 14.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pp-container {
+    padding: 0 14px;
+  }
+
+  .pp-hero {
+    padding: 86px 14px 36px;
+  }
+
+  .pp-hero-copy h1 {
+    font-size: clamp(28px, 8vw, 36px);
+  }
+
+  .pp-section h2 {
+    font-size: 20px;
+  }
+
+  .pp-toc-card {
+    padding: 16px 14px;
   }
 }
